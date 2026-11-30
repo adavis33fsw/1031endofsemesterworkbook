@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ENT 1031: Venture Strategy Simulator & Launchpad</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js CDN for interactive visual simulations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        },
+                        accent: {
+                            amber: '#f59e0b',
+                            indigo: '#6366f1',
+                            rose: '#f43f5e',
+                            emerald: '#10b981'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+                font-size: 11pt;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .page-break {
+                page-break-before: always;
+            }
+            .sidebar, .nav-header, .simulation-controls {
+                display: none !important;
+            }
+            .main-content {
+                margin-left: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+            }
+            .card-box {
+                border: 1px solid #e2e8f0 !important;
+                box-shadow: none !important;
+                break-inside: avoid;
+            }
+        }
+        .print-only {
+            display: none;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased flex h-screen overflow-hidden">
+
+    <!-- SIDEBAR NAVIGATION (no-print) -->
+    <aside class="w-80 bg-slate-900 text-slate-200 flex flex-col justify-between border-r border-slate-800 no-print flex-shrink-0">
+        <div>
+            <!-- Header -->
+            <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-teal-400">ENT 1031 Courseware</span>
+                    <h1 class="text-lg font-bold text-white tracking-tight">Venture Simulator</h1>
+                </div>
+                <div class="h-8 w-8 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center font-bold">
+                    🚀
+                </div>
+            </div>
+
+            <!-- Active Business Snapshot Widget -->
+            <div class="p-4 mx-3 my-3 bg-slate-800/80 rounded-xl border border-slate-700/60">
+                <div class="text-xs text-slate-400 font-medium">Current Working Venture:</div>
+                <div id="sidebar-venture-name" class="text-sm font-semibold text-teal-300 truncate mt-0.5">My Startup Concept</div>
+                <div class="mt-2 flex items-center justify-between text-xs text-slate-400">
+                    <span id="save-status" class="flex items-center text-emerald-400 gap-1">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Autosaved
+                    </span>
+                    <button onclick="exportDataJSON()" class="text-slate-400 hover:text-white transition underline text-[11px]">Backup (.json)</button>
+                </div>
+            </div>
+
+            <!-- Nav Links -->
+            <nav class="px-3 space-y-1 overflow-y-auto max-h-[calc(100vh-270px)]">
+                <button onclick="switchTab('overview')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition text-left active-tab bg-teal-600/20 text-teal-300 border border-teal-500/30" data-tab="overview">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> 1. Venture Overview & Alignment
+                </button>
+                <button onclick="switchTab('marketsize')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition text-left" data-tab="marketsize">
+                    <i data-lucide="pie-chart" class="w-4 h-4"></i> 2. Market Sizing (TAM/SAM/SOM)
+                </button>
+                <button onclick="switchTab('betatest')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition text-left" data-tab="betatest">
+                    <i data-lucide="flask-conical" class="w-4 h-4"></i> 3. Beta Test & Feedback Loop
+                </button>
+                <button onclick="switchTab('pricing')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition text-left" data-tab="pricing">
+                    <i data-lucide="calculator" class="w-4 h-4"></i> 4. Pricing & Unit Economics (CAC/LTV)
+                </button>
+                <button onclick="switchTab('mediamix')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition text-left" data-tab="mediamix">
+                    <i data-lucide="share-2" class="w-4 h-4"></i> 5. Media Mix & Campaigns
+                </button>
+                <button onclick="switchTab('salesfunnel')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition text-left" data-tab="salesfunnel">
+                    <i data-lucide="filter" class="w-4 h-4"></i> 6. Sales Funnel Simulator
+                </button>
+                <button onclick="switchTab('pitchbridge')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-amber-400 hover:bg-amber-950/30 transition text-left" data-tab="pitchbridge">
+                    <i data-lucide="presentation" class="w-4 h-4"></i> 7. Final Pitch Deck Blueprint
+                </button>
+            </nav>
+        </div>
+
+        <!-- Download & Utility Section -->
+        <div class="p-4 border-t border-slate-800 bg-slate-950/50">
+            <button onclick="generatePDFReport()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-semibold text-sm transition shadow-lg shadow-teal-500/20">
+                <i data-lucide="download" class="w-4 h-4"></i> Export Venture Plan (PDF)
+            </button>
+            <p class="text-[11px] text-slate-400 text-center mt-2">All data saved locally in browser.</p>
+        </div>
+    </aside>
+
+    <!-- MAIN INTERACTIVE CANVAS -->
+    <main class="flex-1 flex flex-col overflow-y-auto main-content bg-slate-50">
+        <!-- Top Sticky Header (no-print) -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 sticky top-0 z-10 no-print">
+            <div class="flex items-center gap-3">
+                <h2 id="section-title" class="text-lg font-bold text-slate-800">1. Venture Overview & Problem-Solution Fit</h2>
+                <span id="step-badge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-100 text-teal-800">Foundation Stage</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="resetDataPrompt()" class="text-xs text-rose-600 hover:text-rose-800 font-medium px-3 py-1.5 rounded-md hover:bg-rose-50 transition border border-rose-200">
+                    Reset All Data
+                </button>
+                <button onclick="generatePDFReport()" class="flex items-center gap-1.5 text-xs bg-slate-800 hover:bg-slate-900 text-white font-medium px-3 py-1.5 rounded-md shadow-sm transition">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Download PDF
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic Container -->
+        <div class="p-8 max-w-6xl w-full mx-auto space-y-8 flex-1">
+
+            <!-- ========================================== -->
+            <!-- SECTION 1: OVERVIEW & PROBLEM-SOLUTION -->
+            <!-- ========================================== -->
+            <section id="tab-overview" class="tab-pane space-y-6">
+                <!-- Pedagogical Briefing -->
+                <div class="bg-gradient-to-r from-teal-900 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-teal-800/40">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase font-bold tracking-widest text-teal-300">Textbook Module 1 & 2 Concept</span>
+                            <h3 class="text-xl font-bold mt-1">Foundational Alignment: Customer Discovery & Value Proposition</h3>
+                            <p class="text-slate-300 text-sm mt-2 max-w-3xl leading-relaxed">
+                                "Successful startups don't just create products – they solve pressing 'hair-on-fire' problems in a way that fits the market" (Ries, 2011). Define your venture's core assumptions and map your Customer Development Model.
+                            </p>
+                        </div>
+                        <span class="text-3xl">🎯</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- General Details Card -->
+                    <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200/80 card-box">
+                        <h4 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <i data-lucide="building" class="w-4 h-4 text-teal-600"></i> Venture Identity
+                        </h4>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Venture / Business Name</label>
+                                <input type="text" id="v_name" oninput="saveVentureData()" placeholder="e.g., SolMate Technologies" class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-slate-50 focus:bg-white transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Founder / Team Names</label>
+                                <input type="text" id="v_founder" oninput="saveVentureData()" placeholder="e.g., Alex Johnson" class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-slate-50 focus:bg-white transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Brand Tagline / Core Slogan</label>
+                                <input type="text" id="v_tagline" oninput="saveVentureData()" placeholder="e.g., Powering adventures sustainably." class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-slate-50 focus:bg-white transition">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Problem / Opportunity Card -->
+                    <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200/80 card-box">
+                        <h4 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-500"></i> The "Hair-On-Fire" Problem (Discovery)
+                        </h4>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Target Customer Persona & Urgent Pain Point</label>
+                                <textarea id="v_problem" oninput="saveVentureData()" rows="3" placeholder="Describe the specific persona and the tangible pain point or cost they experience without a solution..." class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 bg-slate-50 focus:bg-white transition"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Validation Evidence / Customer Discovery Quotes</label>
+                                <textarea id="v_problem_evidence" oninput="saveVentureData()" rows="2" placeholder="Interview quotes, survey stats, or observed behavior validating that this pain exists..." class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 bg-slate-50 focus:bg-white transition"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Value Proposition & Solution Canvas -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200/80 card-box">
+                    <h4 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i> Solution & 30-Second Elevator Value Proposition (Osterwalder et al., 2014)
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">1. What Your Solution Does</label>
+                            <textarea id="v_sol_what" oninput="updateValuePropPreview()" rows="3" placeholder="e.g., A portable, rugged solar charger with integrated battery analytics..." class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 bg-slate-50"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">2. Target Audience / Segment</label>
+                            <textarea id="v_sol_who" oninput="updateValuePropPreview()" rows="3" placeholder="e.g., Outdoor adventurers, field researchers, and off-grid enthusiasts..." class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 bg-slate-50"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">3. Unique Selling Differentiator</label>
+                            <textarea id="v_sol_diff" oninput="updateValuePropPreview()" rows="3" placeholder="e.g., Unlike generic battery banks, it delivers 3x faster solar recharge and survives extreme sub-zero drops..." class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 bg-slate-50"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Synthesized Value Prop Output -->
+                    <div class="mt-4 p-4 bg-teal-50 rounded-lg border border-teal-200">
+                        <div class="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">Synthesized Value Proposition Statement:</div>
+                        <p id="v_value_prop_rendered" class="text-sm text-teal-950 font-medium italic">
+                            "For [Target Audience], [Venture Name] is a [Solution Concept] that solves [Pain Point] by offering [Key Differentiator]."
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SECTION 2: MARKET SIZING SIMULATION -->
+            <!-- ========================================== -->
+            <section id="tab-marketsize" class="tab-pane hidden space-y-6">
+                <div class="bg-gradient-to-r from-blue-900 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-blue-800/40">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase font-bold tracking-widest text-blue-300">Textbook Core Concept</span>
+                            <h3 class="text-xl font-bold mt-1">Market Sizing: TAM, SAM, SOM & Value Theory Sizing</h3>
+                            <p class="text-slate-300 text-sm mt-2 max-w-3xl leading-relaxed">
+                                "Are you in a pond or an ocean? Startups must think in layers: Total Addressable Market (TAM), Serviceable Available Market (SAM), and the initial beachhead: Serviceable Obtainable Market (SOM)" (Blank & Dorf, 2020; Moore, 2014).
+                            </p>
+                        </div>
+                        <span class="text-3xl">📊</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Sizing Inputs -->
+                    <div class="lg:col-span-5 bg-white rounded-xl p-6 shadow-sm border border-slate-200/80 space-y-4 card-box">
+                        <h4 class="text-base font-bold text-slate-800 border-b pb-2">Market Dimension Parameters</h4>
+                        
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Total Addressable Market (TAM) ($ USD)</label>
+                            <input type="number" id="ms_tam" value="500000000" oninput="calculateMarketSizing()" class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500">
+                            <span class="text-[11px] text-slate-500">Entire global/macro market if you had 100% share.</span>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Serviceable Available Market (SAM) ($ USD)</label>
+                            <input type="number" id="ms_sam" value="65000000" oninput="calculateMarketSizing()" class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500">
+                            <span class="text-[11px] text-slate-500">The segment reached by your direct channel/geography.</span>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Serviceable Obtainable Market (SOM) ($ USD)</label>
+                            <input type="number" id="ms_som" value="3500000" oninput="calculateMarketSizing()" class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500">
+                            <span class="text-[11px] text-slate-500">Your realistic 1-3 year beachhead market share target.</span>
+                        </div>
+
+                        <div class="pt-3 border-t">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Beachhead Customer Segment Definition</label>
+                            <textarea id="ms_beachhead_notes" oninput="saveVentureData()" rows="3" placeholder="Describe the specific initial niche (e.g., Backcountry backpackers aged 22-40 in Colorado & Pacific Northwest)..." class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Visual Simulator Chart -->
+                    <div class="lg:col-span-7 bg-white rounded-xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between card-box">
+                        <h4 class="text-base font-bold text-slate-800 mb-2">Interactive Market Sizing Breakdown</h4>
+                        <div class="relative h-64 w-full flex items-center justify-center">
+                            <canvas id="marketChart"></canvas>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 mt-4 text-center">
+                            <div class="p-2 bg-slate-50 rounded border">
+                                <div class="text-[10px] text-slate-500 font-semibold uppercase">TAM</div>
+                                <div id="tam-display" class="text-sm font-bold text-slate-800">$500M</div>
+                            </div>
+                            <div class="p-2 bg-teal-50 rounded border border-teal-200">
+                                <div class="text-[10px] text-teal-700 font-semibold uppercase">SAM (% of TAM)</div>
+                                <div id="sam-display" class="text-sm font-bold text-teal-800">13.0%</div>
+                            </div>
+                            <div class="p-2 bg-emerald-50 rounded border border-emerald-200">
+                                <div class="text-[10px] text-emerald-700 font-semibold uppercase">SOM (% of SAM)</div>
+                                <div id="som-display" class="text-sm font-bold text-emerald-800">5.4%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SECTION 3: BETA TESTING & FEEDBACK LOOPS -->
+            <!-- ========================================== -->
+            <section id="tab-betatest" class="tab-pane hidden space-y-6">
+                <div class="bg-gradient-to-r from-emerald-900 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-emerald-800/40">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase font-bold tracking-widest text-emerald-300">Textbook Chapter on Beta Testing</span>
+                            <h3 class="text-xl font-bold mt-1">Beta Testing & Closed Feedback Loops</h3>
+                            <p class="text-slate-300 text-sm mt-2 max-w-3xl leading-relaxed">
+                                "Treat testers as valued partners rather than one-way informants. Closing the loop is about completing the cycle: testers give input, you act on input, and then return to say what happened" (Ries, 2020; Centercode, 2019).
+                            </p>
+                        </div>
+                        <span class="text-3xl">🧪</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Beta Test Protocol -->
+                    <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200/80 space-y-4 card-box">
+                        <h4 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="clipboard-check" class="w-4 h-4 text-emerald-600"></i> Beta Test Parameters
+                        </h4>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Target Number of Beta Testers</label>
+                            <input type="number" id="beta_tester_count" value="25" oninput="saveVentureData()" class="w-full text-sm px-3 py-2 border rounded-lg">
+                            <span class="text-[11px] text-slate-500">Balance: manageable by team, yet enough for robust patterns.</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Primary Beta Objectives (Quantitative & Qualitative)</label>
+                            <textarea id="beta_objectives" oninput="saveVentureData()" rows="3" placeholder="e.g., 1. Validate outdoor battery recharging speed. 2. Measure setup friction & crash reports..." class="w-full text-sm px-3 py-2 border rounded-lg"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Closing the Feedback Loop Strategy</label>
+                            <textarea id="beta_loop_action" oninput="saveVentureData()" rows="3" placeholder="How will you communicate updates back to early testers to build advocates? (e.g., Discord forum, bi-weekly release notes, personalized thank-you gifts)..." class="w-full text-sm px-3 py-2 border rounded-lg"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Feedback Simulator -->
+                    <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200/80 space-y-4 card-box">
+                        <h4 class="text-base font-bold text-slate-800 flex items-center justify-between">
+                            <span class="flex items-center gap-2">
+                                <i data-lucide="message-square" class="w-4 h-4 text-teal-600"></i> Tester Feedback Log & Iterations
+                            </span>
+                            <button onclick="addFeedbackRow()" class="text-xs bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold px-2.5 py-1 rounded border border-emerald-300 transition flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3 h-3"></i> Add Feedback Log
+                            </button>
+                        </h4>
+                        <p class="text-xs text-slate-500">Record customer feedback items from your testing phase and your strategic iteration.</p>
+                        
+                        <div id="feedback-list" class="space-y-3 max-h-72 overflow-y-auto pr-1">
+                            <!-- Dynamically generated rows -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SECTION 4: PRICING & UNIT ECONOMICS -->
+            <!-- ========================================== -->
+            <section id="tab-pricing" class="tab-pane hidden space-y-6">
+                <div class="bg-gradient-to-r from-amber-950 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-amber-800/40">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase font-bold tracking-widest text-amber-400">Unit Economics & Customer Acquisition Economics</span>
+                            <h3 class="text-xl font-bold mt-1">Pricing Strategy, CAC & LTV Simulation</h3>
+                            <p class="text-slate-300 text-sm mt-2 max-w-3xl leading-relaxed">
+                                "If it costs you more to get a customer than that customer ever pays you, your business cannot survive. Sustainable startups aim for an LTV:CAC ratio of 3:1 or higher" (Skok, 2013; Blattberg et al., 2001).
+                            </p>
+                        </div>
+                        <span class="text-3xl">💰</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Calculator Inputs -->
+                    <div class="lg:col-span-6 bg-white rounded-xl p-6 shadow-sm border border-slate-200/80 space-y-4 card-box">
+                        <h4 class="text-base font-bold text-slate-800 border-b pb-2">Unit Pricing & Marketing Economics</h4>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Pricing Model Type</label>
+                            <select id="pricing_model" onchange="saveVentureData()" class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500">
+                                <option value="One-Time Transaction">One-Time Transaction (Hardware/Goods)</option>
+                                <option value="Recurring Subscription (SaaS)">Recurring Subscription (Monthly/Annual)</option>
+                                <option value="Usage-Based / Dynamic">Usage-Based / Dynamic Billing (AWS Style)</option>
+                                <option value="Tiered / Freemium">Tiered / Freemium Model</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Selling Price ($ USD)</label>
+                                <input type="number" id="calc_price" value="120" oninput="runEconomicsCalc()" class="w-full text-sm px-3 py-2 border rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Direct Cost per Unit (COGS)</label>
+                                <input type="number" id="calc_cogs" value="45" oninput="runEconomicsCalc()" class="w-full text-sm px-3 py-2 border rounded-lg">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Total Monthly Marketing Spend ($)</label>
+                                <input type="number" id="calc_mkt_spend" value="4000" oninput="runEconomicsCalc()" class="w-full text-sm px-3 py-2 border rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Monthly New Customers Acquired</label>
+                                <input type="number" id="calc_new_cust" value="100" oninput="runEconomicsCalc()" class="w-full text-sm px-3 py-2 border rounded-lg">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Est. Avg Repeat Purchases or Lifetime Months</label>
+                            <input type="number" id="calc_lifespan" value="2.5" step="0.1" oninput="runEconomicsCalc()" class="w-full text-sm px-3 py-2 border rounded-lg">
+                            <span class="text-[11px] text-slate-500">How many times a customer buys over their lifespan.</span>
+                        </div>
+                    </div>
+
+                    <!-- Economics Output & Health Gauge -->
+                    <div class="lg:col-span-6 bg-white rounded-xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between card-box">
+                        <div>
+                            <h4 class="text-base font-bold text-slate-800 mb-3">Unit Health & Scalability Health Check</h4>
+                            
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                                    <div class="text-xs text-slate-500 font-semibold uppercase">Customer Acquisition Cost (CAC)</div>
+                                    <div id="out_cac" class="text-2xl font-black text-slate-800 mt-1">$40.00</div>
+                                    <div class="text-[11px] text-slate-400 mt-1">Spend / New Customers</div>
+                                </div>
+
+                                <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                                    <div class="text-xs text-slate-500 font-semibold uppercase">Customer Lifetime Value (LTV)</div>
+                                    <div id="out_ltv" class="text-2xl font-black text-slate-800 mt-1">$187.50</div>
+                                    <div class="text-[11px] text-slate-400 mt-1">Gross Margin × Lifespan</div>
+                                </div>
+                            </div>
+
+                            <!-- LTV:CAC Ratio Gauge -->
+                            <div class="mt-4 p-4 rounded-xl border" id="ratio_container">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-slate-700">LTV : CAC Ratio</span>
+                                    <span id="out_ratio" class="text-xl font-black text-emerald-600">4.69 : 1</span>
+                                </div>
+                                <div class="w-full bg-slate-200 h-2.5 rounded-full mt-2 overflow-hidden">
+                                    <div id="ratio_bar" class="bg-emerald-500 h-2.5 rounded-full" style="width: 80%"></div>
+                                </div>
+                                <p id="ratio_verdict" class="text-xs text-slate-600 mt-2 font-medium">
+                                    Strong unit economics. Exceeds the standard 3:1 viability benchmark.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t text-xs text-slate-500">
+                            <strong>Gross Margin:</strong> <span id="out_margin">62.5%</span> | <strong>Unit Contribution:</strong> <span id="out_contrib">$75.00</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SECTION 5: INTEGRATED MEDIA MIX & CAMPAIGNS -->
+            <!-- ========================================== -->
+            <section id="tab-mediamix" class="tab-pane hidden space-y-6">
+                <div class="bg-gradient-to-r from-indigo-950 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-indigo-800/40">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase font-bold tracking-widest text-indigo-300">Textbook Chapter on Advertising & Media Mix</span>
+                            <h3 class="text-xl font-bold mt-1">Integrated Multi-Channel Media Mix Planner</h3>
+                            <p class="text-slate-300 text-sm mt-2 max-w-3xl leading-relaxed">
+                                "An integrated campaign means your traditional and digital efforts complement each other under a unified core theme, reinforcing trust across multiple touchpoints" (Fill & Turnbull, 2019; Belch & Belch, 2021).
+                            </p>
+                        </div>
+                        <span class="text-3xl">📣</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Media Mix Allocation Sliders -->
+                    <div class="lg:col-span-6 bg-white rounded-xl p-6 shadow-sm border border-slate-200/80 space-y-4 card-box">
+                        <h4 class="text-base font-bold text-slate-800 border-b pb-2">Channel Budget Allocation (% of 100%)</h4>
+
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span>Paid Digital (Search / Social Ads)</span>
+                                    <span id="slider_val_digital" class="text-indigo-600 font-bold">45%</span>
+                                </div>
+                                <input type="range" id="mix_digital" min="0" max="100" value="45" oninput="updateMediaMix()" class="w-full accent-indigo-600">
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span>Content Marketing & Organic SEO</span>
+                                    <span id="slider_val_content" class="text-indigo-600 font-bold">25%</span>
+                                </div>
+                                <input type="range" id="mix_content" min="0" max="100" value="25" oninput="updateMediaMix()" class="w-full accent-indigo-600">
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span>Traditional / Out-Of-Home / Print Materials</span>
+                                    <span id="slider_val_trad" class="text-indigo-600 font-bold">15%</span>
+                                </div>
+                                <input type="range" id="mix_trad" min="0" max="100" value="15" oninput="updateMediaMix()" class="w-full accent-indigo-600">
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span>Direct Sales, Events & Social Selling</span>
+                                    <span id="slider_val_sales" class="text-indigo-600 font-bold">15%</span>
+                                </div>
+                                <input type="range" id="mix_sales" min="0" max="100" value="15" oninput="updateMediaMix()" class="w-full accent-indigo-600">
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Core Campaign Theme & Unifying Slogan</label>
+                            <input type="text" id="campaign_theme" oninput="saveVentureData()" placeholder="e.g., #PowerWithoutLimits - Summer Offgrid Expedition" class="w-full text-sm px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <!-- Channel Mix Chart & Touchpoint Map -->
+                    <div class="lg:col-span-6 bg-white rounded-xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between card-box">
+                        <h4 class="text-base font-bold text-slate-800 mb-2">Integrated Media Mix Visualization</h4>
+                        <div class="relative h-60 w-full flex items-center justify-center">
+                            <canvas id="mixChart"></canvas>
+                        </div>
+                        <div class="mt-3 p-3 bg-indigo-50 rounded-lg border border-indigo-100 text-xs text-indigo-950">
+                            <strong>Integration Tip:</strong> Connect your physical materials (e.g. flyers, packaging QR codes) directly to digital retargeting funnels to ensure maximum CAC efficiency.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SECTION 6: SALES FUNNEL SIMULATION -->
+            <!-- ========================================== -->
+            <section id="tab-salesfunnel" class="tab-pane hidden space-y-6">
+                <div class="bg-gradient-to-r from-rose-950 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-rose-800/40">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase font-bold tracking-widest text-rose-300">Textbook Chapter on Sales Funnel Management</span>
+                            <h3 class="text-xl font-bold mt-1">Full-Funnel Customer Journey & Conversion Simulator</h3>
+                            <p class="text-slate-300 text-sm mt-2 max-w-3xl leading-relaxed">
+                                "The funnel filters prospects from Awareness to Action and Retention. Identifying bottlenecks and drop-off rates at each stage is how entrepreneurs optimize growth" (Strong, 1925; Kotler & Keller, 2016).
+                            </p>
+                        </div>
+                        <span class="text-3xl">🌪️</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200/80 space-y-6 card-box">
+                    <div class="flex items-center justify-between border-b pb-3">
+                        <h4 class="text-base font-bold text-slate-800">Five-Stage Funnel Conversion Simulator</h4>
+                        <span class="text-xs text-slate-500 font-medium">Input estimated stage-by-stage conversions</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <!-- Awareness -->
+                        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 text-center space-y-2">
+                            <div class="text-xs font-bold text-slate-600 uppercase">1. Awareness</div>
+                            <input type="number" id="funnel_raw_top" value="10000" oninput="calculateFunnel()" class="w-full text-center text-sm font-bold py-1 border rounded">
+                            <span class="text-[10px] text-slate-400 block">Total Impressions / Ad Views</span>
+                        </div>
+
+                        <!-- Interest -->
+                        <div class="p-3 bg-blue-50 rounded-lg border border-blue-200 text-center space-y-2">
+                            <div class="text-xs font-bold text-blue-800 uppercase">2. Interest (Click %)</div>
+                            <input type="number" id="funnel_rate_interest" value="6.0" step="0.1" oninput="calculateFunnel()" class="w-full text-center text-sm font-bold py-1 border rounded">
+                            <div id="funnel_val_interest" class="text-xs font-bold text-blue-900">600 Leads</div>
+                        </div>
+
+                        <!-- Decision -->
+                        <div class="p-3 bg-purple-50 rounded-lg border border-purple-200 text-center space-y-2">
+                            <div class="text-xs font-bold text-purple-800 uppercase">3. Decision (Trial %)</div>
+                            <input type="number" id="funnel_rate_decision" value="25.0" step="0.1" oninput="calculateFunnel()" class="w-full text-center text-sm font-bold py-1 border rounded">
+                            <div id="funnel_val_decision" class="text-xs font-bold text-purple-900">150 Qualified</div>
+                        </div>
+
+                        <!-- Action -->
+                        <div class="p-3 bg-emerald-50 rounded-lg border border-emerald-200 text-center space-y-2">
+                            <div class="text-xs font-bold text-emerald-800 uppercase">4. Action (Buy %)</div>
+                            <input type="number" id="funnel_rate_action" value="40.0" step="0.1" oninput="calculateFunnel()" class="w-full text-center text-sm font-bold py-1 border rounded">
+                            <div id="funnel_val_action" class="text-xs font-bold text-emerald-900">60 Customers</div>
+                        </div>
+
+                        <!-- Retention -->
+                        <div class="p-3 bg-amber-50 rounded-lg border border-amber-200 text-center space-y-2">
+                            <div class="text-xs font-bold text-amber-800 uppercase">5. Retention (Advocates)</div>
+                            <input type="number" id="funnel_rate_retention" value="30.0" step="0.1" oninput="calculateFunnel()" class="w-full text-center text-sm font-bold py-1 border rounded">
+                            <div id="funnel_val_retention" class="text-xs font-bold text-amber-900">18 Referrers</div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 bg-slate-900 text-white rounded-xl flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-slate-400 uppercase font-semibold">End-to-End Funnel Conversion Rate</div>
+                            <div id="funnel_overall_rate" class="text-2xl font-black text-emerald-400 mt-0.5">0.60%</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs text-slate-400 uppercase font-semibold">Stage Drop-Off Bottleneck</div>
+                            <div id="funnel_bottleneck" class="text-sm font-bold text-rose-300 mt-0.5">Awareness → Interest (94.0% drop)</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SECTION 7: FINAL PITCH DECK BLUEPRINT -->
+            <!-- ========================================== -->
+            <section id="tab-pitchbridge" class="tab-pane hidden space-y-6">
+                <div class="bg-gradient-to-r from-amber-900 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-amber-800/40">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase font-bold tracking-widest text-amber-300">Capstone Assignment Integration</span>
+                            <h3 class="text-xl font-bold mt-1">10-Slide Pitch Deck Synthesizer & Script Planner</h3>
+                            <p class="text-slate-300 text-sm mt-2 max-w-3xl leading-relaxed">
+                                Directly transforms your textbook simulation data into the 10 core slides required by the ENT 1031 Final Pitch Project.
+                            </p>
+                        </div>
+                        <span class="text-3xl">🎤</span>
+                    </div>
+                </div>
+
+                <!-- 10 Slide Planner Grid -->
+                <div class="space-y-4" id="pitch-slides-container">
+                    <!-- Dynamic Slide Boxes -->
+                </div>
+            </section>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- PRINT-ONLY DOSSIER (Rendered in window.print) -->
+        <!-- ========================================== -->
+        <div id="print-dossier" class="print-only p-8 text-black bg-white">
+            <!-- Dynamically populated during PDF generation -->
+        </div>
+    </main>
+
+    <!-- JAVASCRIPT SIMULATION LOGIC -->
+    <script>
+        // Global State & Storage
+        let ventureData = {
+            name: "SolMate Technologies",
+            founder: "Jordan Reyes",
+            tagline: "Powering your adventures sustainably",
+            problem: "Outdoor adventurers and emergency responders face frequent battery failures with standard power banks, leaving them stranded without navigation or communication.",
+            problem_evidence: "Customer discovery interviews (n=30): 83% reported cutting trips short due to power anxiety. Average battery failure under cold temps was 45 mins.",
+            sol_what: "A rugged, ultra-lightweight solar charger with integrated MPPT analytics and all-weather casing.",
+            sol_who: "Multi-day backcountry hikers, mountaineers, and mobile field researchers.",
+            sol_diff: "Charges in 40% less sunlight, drops safely onto granite from 10 feet, and weighs under 12 ounces.",
+            tam: 500000000,
+            sam: 65000000,
+            som: 3500000,
+            beachhead: "Backcountry backpackers aged 20-45 in the US Intermountain West.",
+            beta_count: 25,
+            beta_obj: "1. Validate charging speed under direct vs overcast sun. 2. Measure setup time and app connectivity bugs.",
+            beta_loop: "Weekly changelog posted in private Discord channel, free carabiner accessories sent to top bug spotters.",
+            feedback: [
+                { id: 1, user: "Alex (Climber)", feedback: "App color scheme was hard to read in bright direct sunlight.", change: "Implemented high-contrast sunlight mode UI." },
+                { id: 2, user: "Sara (Thru-Hiker)", feedback: "Carabiner clip was too flimsy for heavy backpack straps.", change: "Upgraded to reinforced anodized aluminum clips." }
+            ],
+            pricing_model: "One-Time Transaction",
+            price: 120,
+            cogs: 45,
+            mkt_spend: 4000,
+            new_cust: 100,
+            lifespan: 2.2,
+            mix_digital: 45,
+            mix_content: 25,
+            mix_trad: 15,
+            mix_sales: 15,
+            campaign_theme: "#PowerWithoutLimits Launch Expedition",
+            funnel_top: 10000,
+            funnel_int: 6.0,
+            funnel_dec: 25.0,
+            funnel_act: 40.0,
+            funnel_ret: 30.0,
+            slide_notes: {}
+        };
+
+        let marketChartInstance = null;
+        let mixChartInstance = null;
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSavedData();
+            lucide.createIcons();
+            initCharts();
+            renderFeedbackList();
+            renderPitchDeckSlides();
+            calculateMarketSizing();
+            runEconomicsCalc();
+            calculateFunnel();
+            updateValuePropPreview();
+        });
+
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.getAttribute('data-tab') === tabId) {
+                    btn.classList.add('bg-teal-600/20', 'text-teal-300', 'border', 'border-teal-500/30');
+                    btn.classList.remove('text-slate-400');
+                } else {
+                    btn.classList.remove('bg-teal-600/20', 'text-teal-300', 'border', 'border-teal-500/30');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+
+            // Update top bar title
+            const titles = {
+                'overview': '1. Venture Overview & Problem-Solution Fit',
+                'marketsize': '2. Market Sizing: TAM / SAM / SOM',
+                'betatest': '3. Beta Testing & Customer Feedback Loops',
+                'pricing': '4. Pricing Model & Unit Economics (CAC/LTV)',
+                'mediamix': '5. Integrated Media Mix & Campaign Strategy',
+                'salesfunnel': '6. Sales Funnel & Drop-off Simulator',
+                'pitchbridge': '7. Final 10-Slide Pitch Project Blueprint'
+            };
+            document.getElementById('section-title').textContent = titles[tabId];
+            
+            // Re-render chart sizes if needed
+            if (tabId === 'marketsize' && marketChartInstance) marketChartInstance.resize();
+            if (tabId === 'mediamix' && mixChartInstance) mixChartInstance.resize();
+        }
+
+        // Local Storage Sync
+        function saveVentureData() {
+            ventureData.name = document.getElementById('v_name').value || "My Startup";
+            ventureData.founder = document.getElementById('v_founder').value;
+            ventureData.tagline = document.getElementById('v_tagline').value;
+            ventureData.problem = document.getElementById('v_problem').value;
+            ventureData.problem_evidence = document.getElementById('v_problem_evidence').value;
+            ventureData.sol_what = document.getElementById('v_sol_what').value;
+            ventureData.sol_who = document.getElementById('v_sol_who').value;
+            ventureData.sol_diff = document.getElementById('v_sol_diff').value;
+            ventureData.beachhead = document.getElementById('ms_beachhead_notes').value;
+            ventureData.beta_count = document.getElementById('beta_tester_count').value;
+            ventureData.beta_obj = document.getElementById('beta_objectives').value;
+            ventureData.beta_loop = document.getElementById('beta_loop_action').value;
+            ventureData.pricing_model = document.getElementById('pricing_model').value;
+            ventureData.campaign_theme = document.getElementById('campaign_theme').value;
+
+            document.getElementById('sidebar-venture-name').textContent = ventureData.name;
+            localStorage.setItem('ent1031_venture_data', JSON.stringify(ventureData));
+            
+            const status = document.getElementById('save-status');
+            status.innerHTML = `<i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Saved`;
+            lucide.createIcons();
+        }
+
+        function loadSavedData() {
+            const saved = localStorage.getItem('ent1031_venture_data');
+            if (saved) {
+                try {
+                    ventureData = Object.assign(ventureData, JSON.parse(saved));
+                } catch(e) {}
+            }
+            // Populate fields
+            document.getElementById('v_name').value = ventureData.name;
+            document.getElementById('v_founder').value = ventureData.founder;
+            document.getElementById('v_tagline').value = ventureData.tagline;
+            document.getElementById('v_problem').value = ventureData.problem;
+            document.getElementById('v_problem_evidence').value = ventureData.problem_evidence;
+            document.getElementById('v_sol_what').value = ventureData.sol_what;
+            document.getElementById('v_sol_who').value = ventureData.sol_who;
+            document.getElementById('v_sol_diff').value = ventureData.sol_diff;
+            document.getElementById('ms_tam').value = ventureData.tam;
+            document.getElementById('ms_sam').value = ventureData.sam;
+            document.getElementById('ms_som').value = ventureData.som;
+            document.getElementById('ms_beachhead_notes').value = ventureData.beachhead;
+            document.getElementById('beta_tester_count').value = ventureData.beta_count;
+            document.getElementById('beta_objectives').value = ventureData.beta_obj;
+            document.getElementById('beta_loop_action').value = ventureData.beta_loop;
+            document.getElementById('pricing_model').value = ventureData.pricing_model;
+            document.getElementById('calc_price').value = ventureData.price;
+            document.getElementById('calc_cogs').value = ventureData.cogs;
+            document.getElementById('calc_mkt_spend').value = ventureData.mkt_spend;
+            document.getElementById('calc_new_cust').value = ventureData.new_cust;
+            document.getElementById('calc_lifespan').value = ventureData.lifespan;
+            document.getElementById('campaign_theme').value = ventureData.campaign_theme;
+            document.getElementById('sidebar-venture-name').textContent = ventureData.name;
+        }
+
+        function updateValuePropPreview() {
+            saveVentureData();
+            const who = ventureData.sol_who || "[Target Customers]";
+            const name = ventureData.name || "[Venture Name]";
+            const what = ventureData.sol_what || "[Solution Concept]";
+            const diff = ventureData.sol_diff || "[Key Differentiator]";
+            
+            document.getElementById('v_value_prop_rendered').innerHTML = 
+                `"For <span class="text-teal-900 font-bold">${who}</span>, <span class="text-teal-900 font-bold">${name}</span> is a <span class="text-teal-900 font-bold">${what}</span> that delivers unrivaled reliability because <span class="text-teal-900 font-bold">${diff}</span>."`;
+        }
+
+        // ==========================================
+        // CHART & SIMULATION ENGINES
+        // ==========================================
+        function initCharts() {
+            // Market Chart
+            const ctxMarket = document.getElementById('marketChart').getContext('2d');
+            marketChartInstance = new Chart(ctxMarket, {
+                type: 'bar',
+                data: {
+                    labels: ['TAM (Total Market)', 'SAM (Serviceable)', 'SOM (1-3 Yr Beachhead)'],
+                    datasets: [{
+                        label: 'Market Sizing ($ USD)',
+                        data: [ventureData.tam, ventureData.sam, ventureData.som],
+                        backgroundColor: ['#94a3b8', '#0d9488', '#10b981'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(val) { return '$' + (val / 1000000) + 'M'; }
+                            }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // Media Mix Chart
+            const ctxMix = document.getElementById('mixChart').getContext('2d');
+            mixChartInstance = new Chart(ctxMix, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Paid Digital', 'Organic & Content', 'Traditional & Print', 'Sales & Events'],
+                    datasets: [{
+                        data: [ventureData.mix_digital, ventureData.mix_content, ventureData.mix_trad, ventureData.mix_sales],
+                        backgroundColor: ['#6366f1', '#14b8a6', '#f59e0b', '#ec4899'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function calculateMarketSizing() {
+            const tam = parseFloat(document.getElementById('ms_tam').value) || 0;
+            const sam = parseFloat(document.getElementById('ms_sam').value) || 0;
+            const som = parseFloat(document.getElementById('ms_som').value) || 0;
+
+            ventureData.tam = tam;
+            ventureData.sam = sam;
+            ventureData.som = som;
+            saveVentureData();
+
+            document.getElementById('tam-display').textContent = '$' + (tam >= 1e6 ? (tam/1e6).toFixed(1) + 'M' : tam.toLocaleString());
+            document.getElementById('sam-display').textContent = tam > 0 ? ((sam / tam) * 100).toFixed(1) + '%' : '0%';
+            document.getElementById('som-display').textContent = sam > 0 ? ((som / sam) * 100).toFixed(1) + '%' : '0%';
+
+            if (marketChartInstance) {
+                marketChartInstance.data.datasets[0].data = [tam, sam, som];
+                marketChartInstance.update();
+            }
+        }
+
+        function runEconomicsCalc() {
+            const price = parseFloat(document.getElementById('calc_price').value) || 0;
+            const cogs = parseFloat(document.getElementById('calc_cogs').value) || 0;
+            const spend = parseFloat(document.getElementById('calc_mkt_spend').value) || 0;
+            const newCust = parseFloat(document.getElementById('calc_new_cust').value) || 1;
+            const lifespan = parseFloat(document.getElementById('calc_lifespan').value) || 1;
+
+            const cac = spend / newCust;
+            const grossMarginDollar = price - cogs;
+            const grossMarginPercent = price > 0 ? (grossMarginDollar / price) * 100 : 0;
+            const ltv = grossMarginDollar * lifespan;
+            const ratio = cac > 0 ? (ltv / cac) : 0;
+
+            ventureData.price = price;
+            ventureData.cogs = cogs;
+            ventureData.mkt_spend = spend;
+            ventureData.new_cust = newCust;
+            ventureData.lifespan = lifespan;
+            saveVentureData();
+
+            document.getElementById('out_cac').textContent = '$' + cac.toFixed(2);
+            document.getElementById('out_ltv').textContent = '$' + ltv.toFixed(2);
+            document.getElementById('out_margin').textContent = grossMarginPercent.toFixed(1) + '%';
+            document.getElementById('out_contrib').textContent = '$' + grossMarginDollar.toFixed(2);
+            document.getElementById('out_ratio').textContent = ratio.toFixed(2) + ' : 1';
+
+            const bar = document.getElementById('ratio_bar');
+            const verdict = document.getElementById('ratio_verdict');
+            const clampedWidth = Math.min(Math.max((ratio / 5) * 100, 10), 100);
+            bar.style.width = clampedWidth + '%';
+
+            if (ratio >= 3.0) {
+                bar.className = 'bg-emerald-500 h-2.5 rounded-full';
+                document.getElementById('out_ratio').className = 'text-xl font-black text-emerald-600';
+                verdict.textContent = '🌟 Excellent unit economics. Model generates strong value above customer acquisition costs.';
+            } else if (ratio >= 1.5) {
+                bar.className = 'bg-amber-500 h-2.5 rounded-full';
+                document.getElementById('out_ratio').className = 'text-xl font-black text-amber-600';
+                verdict.textContent = '⚠️ Moderate economics. Startup will require optimization or higher referral loops before scaling spend.';
+            } else {
+                bar.className = 'bg-rose-500 h-2.5 rounded-full';
+                document.getElementById('out_ratio').className = 'text-xl font-black text-rose-600';
+                verdict.textContent = '🚨 Unsustainable unit economics (LTV < CAC). Price increase or marketing CAC reduction urgently needed.';
+            }
+        }
+
+        function updateMediaMix() {
+            const dig = parseInt(document.getElementById('mix_digital').value);
+            const cnt = parseInt(document.getElementById('mix_content').value);
+            const trd = parseInt(document.getElementById('mix_trad').value);
+            const sls = parseInt(document.getElementById('mix_sales').value);
+
+            document.getElementById('slider_val_digital').textContent = dig + '%';
+            document.getElementById('slider_val_content').textContent = cnt + '%';
+            document.getElementById('slider_val_trad').textContent = trd + '%';
+            document.getElementById('slider_val_sales').textContent = sls + '%';
+
+            ventureData.mix_digital = dig;
+            ventureData.mix_content = cnt;
+            ventureData.mix_trad = trd;
+            ventureData.mix_sales = sls;
+            saveVentureData();
+
+            if (mixChartInstance) {
+                mixChartInstance.data.datasets[0].data = [dig, cnt, trd, sls];
+                mixChartInstance.update();
+            }
+        }
+
+        function calculateFunnel() {
+            const top = parseFloat(document.getElementById('funnel_raw_top').value) || 0;
+            const rInt = (parseFloat(document.getElementById('funnel_rate_interest').value) || 0) / 100;
+            const rDec = (parseFloat(document.getElementById('funnel_rate_decision').value) || 0) / 100;
+            const rAct = (parseFloat(document.getElementById('funnel_rate_action').value) || 0) / 100;
+            const rRet = (parseFloat(document.getElementById('funnel_rate_retention').value) || 0) / 100;
+
+            const valInt = Math.round(top * rInt);
+            const valDec = Math.round(valInt * rDec);
+            const valAct = Math.round(valDec * rAct);
+            const valRet = Math.round(valAct * rRet);
+
+            document.getElementById('funnel_val_interest').textContent = valInt.toLocaleString() + ' Leads';
+            document.getElementById('funnel_val_decision').textContent = valDec.toLocaleString() + ' Qualified';
+            document.getElementById('funnel_val_action').textContent = valAct.toLocaleString() + ' Customers';
+            document.getElementById('funnel_val_retention').textContent = valRet.toLocaleString() + ' Advocates';
+
+            const overallConversion = top > 0 ? ((valAct / top) * 100).toFixed(2) : '0.00';
+            document.getElementById('funnel_overall_rate').textContent = overallConversion + '%';
+        }
+
+        // ==========================================
+        // BETA FEEDBACK LOG MANAGER
+        // ==========================================
+        function renderFeedbackList() {
+            const container = document.getElementById('feedback-list');
+            container.innerHTML = '';
+            ventureData.feedback.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs space-y-1.5';
+                div.innerHTML = `
+                    <div class="flex items-center justify-between font-bold text-slate-700">
+                        <span>👤 ${item.user}</span>
+                        <button onclick="deleteFeedback(${index})" class="text-rose-500 hover:text-rose-700">✕</button>
+                    </div>
+                    <div class="text-slate-600"><strong>Feedback:</strong> "${item.feedback}"</div>
+                    <div class="text-teal-800 font-medium"><strong>Product Action:</strong> ${item.change}</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function addFeedbackRow() {
+            const user = prompt("Enter tester name & role (e.g., Alex - Beta Tester):");
+            if (!user) return;
+            const fb = prompt("What specific feedback/bug did they give?");
+            if (!fb) return;
+            const chg = prompt("What product/marketing change did you iterate based on this?");
+            if (!chg) return;
+
+            ventureData.feedback.push({ id: Date.now(), user: user, feedback: fb, change: chg });
+            saveVentureData();
+            renderFeedbackList();
+        }
+
+        function deleteFeedback(index) {
+            ventureData.feedback.splice(index, 1);
+            saveVentureData();
+            renderFeedbackList();
+        }
+
+        // ==========================================
+        // FINAL PITCH DECK BLUEPRINT GENERATOR
+        // ==========================================
+        const pitchSlideTemplates = [
+            { id: 1, title: "Slide 1: Title & Venture Identity", bookRef: "Brand & Narrative", prompt: "Venture name, tagline, founder credentials, and core visual identity." },
+            { id: 2, title: "Slide 2: Hair-on-Fire Problem & Opportunity", bookRef: "Customer Discovery", prompt: "Quantified pain point, customer interview quotes, and validation." },
+            { id: 3, title: "Slide 3: Solution & 30-Sec Value Proposition", bookRef: "Value Proposition", prompt: "Core product features and concise unique value proposition." },
+            { id: 4, title: "Slide 4: Product-Market Fit & Beta Evidence", bookRef: "Beta Testing Process", prompt: "Closed-loop feedback results, usage metrics, and tester testimonials." },
+            { id: 5, title: "Slide 5: Market Opportunity (TAM / SAM / SOM)", bookRef: "Market Sizing", prompt: "Layered market size and defined beachhead customer segment." },
+            { id: 6, title: "Slide 6: Business Model & Pricing Strategy", bookRef: "Pricing Models", prompt: "Unit price, margin structure, and revenue stream mechanics." },
+            { id: 7, title: "Slide 7: Integrated Marketing Strategy", bookRef: "Advertising & Media Mix", prompt: "Unified campaign theme and multi-channel budget allocation." },
+            { id: 8, title: "Slide 8: Sales Funnel & Acquisition Process", bookRef: "Funnel Management", prompt: "AIDA stages, conversion milestones, and drop-off mitigations." },
+            { id: 9, title: "Slide 9: Deliverables & Execution Showcase", bookRef: "Traditional & Digital Prints", prompt: "Examples of packaging, landing page wireframes, infographics, or ads." },
+            { id: 10, title: "Slide 10: Financial Milestones & Next Steps", bookRef: "Unit Economics", prompt: "CAC/LTV economics, 6-12 month milestones, and Call to Action." }
+        ];
+
+        function renderPitchDeckSlides() {
+            const container = document.getElementById('pitch-slides-container');
+            container.innerHTML = '';
+            pitchSlideTemplates.forEach(slide => {
+                const savedNote = ventureData.slide_notes[slide.id] || "";
+                const div = document.createElement('div');
+                div.className = 'bg-white rounded-xl p-5 shadow-sm border border-slate-200/80 card-box space-y-2';
+                div.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="h-6 w-6 rounded-full bg-amber-100 text-amber-800 text-xs font-bold flex items-center justify-center">${slide.id}</span>
+                            <h4 class="text-sm font-bold text-slate-800">${slide.title}</h4>
+                        </div>
+                        <span class="text-[11px] font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded">Ref: ${slide.bookRef}</span>
+                    </div>
+                    <p class="text-xs text-slate-500">${slide.prompt}</p>
+                    <textarea oninput="saveSlideNote(${slide.id}, this.value)" rows="2" placeholder="Draft your slide talking points and required asset links here..." class="w-full text-xs px-3 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 bg-slate-50">${savedNote}</textarea>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function saveSlideNote(slideId, text) {
+            ventureData.slide_notes[slideId] = text;
+            localStorage.setItem('ent1031_venture_data', JSON.stringify(ventureData));
+        }
+
+        // ==========================================
+        // PDF EXPORT / PRINT GENERATION ENGINE
+        // ==========================================
+        function generatePDFReport() {
+            saveVentureData();
+            const printDossier = document.getElementById('print-dossier');
+            
+            // Build the comprehensive structured report
+            printDossier.innerHTML = `
+                <div class="border-b-2 border-black pb-4 mb-6">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h1 class="text-2xl font-bold uppercase tracking-tight">${ventureData.name}</h1>
+                            <p class="text-sm italic font-serif text-gray-700">${ventureData.tagline}</p>
+                        </div>
+                        <div class="text-right text-xs">
+                            <p class="font-bold">ENT 1031 Final Venture Dossier</p>
+                            <p>Founder: ${ventureData.founder}</p>
+                            <p>Generated: ${new Date().toLocaleDateString()}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 1. Strategic Alignment & Value Prop -->
+                <div class="mb-6">
+                    <h2 class="text-base font-bold border-b pb-1 mb-2 uppercase text-gray-900">1. Problem-Solution & Value Proposition</h2>
+                    <p class="text-xs mb-1"><strong>Validated Problem:</strong> ${ventureData.problem}</p>
+                    <p class="text-xs mb-1"><strong>Customer Discovery Evidence:</strong> ${ventureData.problem_evidence}</p>
+                    <div class="p-3 bg-gray-100 rounded border border-gray-300 text-xs italic my-2">
+                        <strong>Value Proposition Statement:</strong> "For ${ventureData.sol_who}, ${ventureData.name} is a ${ventureData.sol_what} that delivers unmatched value because ${ventureData.sol_diff}."
+                    </div>
+                </div>
+
+                <!-- 2. Market Sizing & Beachhead -->
+                <div class="mb-6">
+                    <h2 class="text-base font-bold border-b pb-1 mb-2 uppercase text-gray-900">2. Market Opportunity (TAM / SAM / SOM)</h2>
+                    <table class="w-full text-xs text-left border border-gray-300 mb-2">
+                        <tr class="bg-gray-100">
+                            <th class="p-2 border">TAM (Total Addressable)</th>
+                            <th class="p-2 border">SAM (Serviceable Available)</th>
+                            <th class="p-2 border">SOM (1-3 Year Target)</th>
+                        </tr>
+                        <tr>
+                            <td class="p-2 border">$${(ventureData.tam).toLocaleString()}</td>
+                            <td class="p-2 border">$${(ventureData.sam).toLocaleString()} (${((ventureData.sam/ventureData.tam)*100).toFixed(1)}%)</td>
+                            <td class="p-2 border">$${(ventureData.som).toLocaleString()} (${((ventureData.som/ventureData.sam)*100).toFixed(1)}%)</td>
+                        </tr>
+                    </table>
+                    <p class="text-xs"><strong>Initial Beachhead Market:</strong> ${ventureData.beachhead}</p>
+                </div>
+
+                <!-- 3. Beta Testing & Feedback Loops -->
+                <div class="mb-6">
+                    <h2 class="text-base font-bold border-b pb-1 mb-2 uppercase text-gray-900">3. Beta Testing & Customer Feedback Iterations</h2>
+                    <p class="text-xs mb-1"><strong>Tester Cohort:</strong> ${ventureData.beta_count} testers | <strong>Objectives:</strong> ${ventureData.beta_obj}</p>
+                    <p class="text-xs mb-2"><strong>Closed-Loop Process:</strong> ${ventureData.beta_loop}</p>
+                    <div class="text-xs">
+                        <strong>Validated Iterations:</strong>
+                        <ul class="list-disc pl-5 mt-1 space-y-1">
+                            ${ventureData.feedback.map(f => `<li><strong>${f.user}:</strong> "${f.feedback}" → <em>Iterated:</em> ${f.change}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="page-break"></div>
+
+                <!-- 4. Unit Economics & Pricing Strategy -->
+                <div class="mb-6 pt-4">
+                    <h2 class="text-base font-bold border-b pb-1 mb-2 uppercase text-gray-900">4. Pricing & Unit Economics (Skok, 2013)</h2>
+                    <table class="w-full text-xs border border-gray-300 mb-2">
+                        <tr class="bg-gray-100">
+                            <th class="p-2 border">Selling Price</th>
+                            <th class="p-2 border">Unit COGS</th>
+                            <th class="p-2 border">Gross Margin</th>
+                            <th class="p-2 border">CAC</th>
+                            <th class="p-2 border">LTV</th>
+                            <th class="p-2 border">LTV : CAC</th>
+                        </tr>
+                        <tr>
+                            <td class="p-2 border">$${ventureData.price}</td>
+                            <td class="p-2 border">$${ventureData.cogs}</td>
+                            <td class="p-2 border">${(((ventureData.price - ventureData.cogs)/ventureData.price)*100).toFixed(1)}%</td>
+                            <td class="p-2 border">$${(ventureData.mkt_spend/ventureData.new_cust).toFixed(2)}</td>
+                            <td class="p-2 border">$${((ventureData.price - ventureData.cogs) * ventureData.lifespan).toFixed(2)}</td>
+                            <td class="p-2 border font-bold">${(((ventureData.price - ventureData.cogs) * ventureData.lifespan) / (ventureData.mkt_spend/ventureData.new_cust)).toFixed(2)}:1</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- 5. Media Mix & Funnel Strategy -->
+                <div class="mb-6">
+                    <h2 class="text-base font-bold border-b pb-1 mb-2 uppercase text-gray-900">5. Marketing Mix & Acquisition Funnel</h2>
+                    <p class="text-xs mb-1"><strong>Campaign Theme:</strong> ${ventureData.campaign_theme}</p>
+                    <p class="text-xs mb-2"><strong>Channel Mix:</strong> Digital Ads (${ventureData.mix_digital}%), Content/SEO (${ventureData.mix_content}%), Traditional/Print (${ventureData.mix_trad}%), Sales/Direct (${ventureData.mix_sales}%)</p>
+                </div>
+
+                <!-- 6. 10-Slide Pitch Project Blueprint -->
+                <div class="mb-6">
+                    <h2 class="text-base font-bold border-b pb-1 mb-2 uppercase text-gray-900">6. Final Pitch Deck Blueprint (10-Slide Synthesis)</h2>
+                    <div class="space-y-2 text-xs">
+                        ${pitchSlideTemplates.map(s => `
+                            <div class="border p-2 rounded">
+                                <div class="font-bold">${s.title}</div>
+                                <div class="text-gray-700 italic">${ventureData.slide_notes[s.id] || "No talking points drafted yet."}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="text-[10px] text-gray-500 border-t pt-2 mt-4 text-center">
+                    ENT 1031 Entrepreneurial Marketing & Sales • Prepared according to Course Standards (APA 7th Guidelines).
+                </div>
+            `;
+
+            // Trigger Print to PDF dialog
+            window.print();
+        }
+
+        function exportDataJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(ventureData, null, 2));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", dataStr);
+            dlAnchorElem.setAttribute("download", `${ventureData.name.replace(/\s+/g, '_')}_Venture_Data.json`);
+            dlAnchorElem.click();
+        }
+
+        function resetDataPrompt() {
+            if (confirm("Are you sure you want to reset all simulation data back to defaults?")) {
+                localStorage.removeItem('ent1031_venture_data');
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
